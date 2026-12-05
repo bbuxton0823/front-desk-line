@@ -31,7 +31,8 @@ there. The app does that for you in Part 3.
 Render is the company that keeps the app running day and night.
 
 1. Open the **Deploy** link you were sent.
-2. Create a Render account when it asks. Your email is enough.
+2. Render shows a sign-in page. Choose **Don't have an account?** and sign up with your email or
+   with Google.
 3. Render shows one item named **front-desk-line**. Add your payment card if it asks, then approve
    it.
 4. Wait about five minutes until it says **Live**.
