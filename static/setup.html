@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Set up Front Desk Line</title>
+<style>
+:root{box-sizing:border-box;--bg:#EEF1F3;--surface:#FFFFFF;--ink:#16222C;--muted:#566772;--line:#D5DCE1;--go:#1B7D52;--on-go:#FFFFFF;--alert:#B2352D;--link:#1F5E8C}
+@media (prefers-color-scheme: dark){:root{color-scheme:dark;--bg:#0F1A22;--surface:#17252F;--ink:#E8EEF2;--muted:#9BABB6;--line:#2A3B47;--go:#4CC38A;--on-go:#06241A;--alert:#EE7B72;--link:#7DB8E2}}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:1rem;line-height:1.5;
+  padding:calc(1.5rem + env(safe-area-inset-top,0px)) 1rem 2rem}
+main{max-width:28rem;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.5rem}
+.step{color:var(--muted);font-size:.875rem;margin:0 0 .25rem}
+h1{font-size:1.5rem;line-height:1.2;margin:0 0 .5rem}
+p{margin:0 0 1rem;color:var(--muted)}
+label{display:block;font-weight:600;margin-bottom:.375rem}
+input{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.6875rem .75rem;margin-bottom:1rem}
+button{width:100%;font:inherit;font-weight:600;cursor:pointer;background:var(--go);color:var(--on-go);border:0;border-radius:8px;padding:.8125rem 1rem}
+button[disabled]{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.error{color:var(--alert);margin:0 0 1rem}
+.error:empty{display:none}
+</style>
+</head>
+<body>
+<main>
+  <p class="step">Step 1 of 2</p>
+  <h1>Create your password</h1>
+  <p>This protects your call dashboard. Pick one you haven't used anywhere else and write it down.</p>
+  <form id="form">
+    <label for="pw">Password (10 characters or more)</label>
+    <input type="password" id="pw" autocomplete="new-password" minlength="10" required>
+    <label for="pw2">Type it again</label>
+    <input type="password" id="pw2" autocomplete="new-password" minlength="10" required>
+    <p class="error" id="error" role="alert"></p>
+    <button type="submit" id="go">Create password and continue</button>
+  </form>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("error").textContent = "";
+  if ($("pw").value !== $("pw2").value){ $("error").textContent = "Those two don't match. Type them again."; return; }
+  $("go").disabled = true;
+  try {
+    const res = await fetch("/api/setup/password", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: $("pw").value }) });
+    if (!res.ok){
+      let msg = "Something went wrong. Try again.";
+      try { msg = (await res.json()).detail || msg; } catch (err) {}
+      throw new Error(msg);
+    }
+    location.href = "/";
+  } catch (err) { $("error").textContent = err.message; $("go").disabled = false; }
+});
+</script>
+</body>
+</html>

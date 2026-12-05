@@ -1,0 +1,15 @@
+# One-click hosting on Render. The Deploy button in the README reads this file.
+services:
+  - type: web
+    name: front-desk-line
+    runtime: docker
+    plan: starter            # stays awake all day; needed so callers never wait
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off" # later code changes never restart this copy by surprise
+    disk:                    # keeps settings and recordings across restarts
+      name: front-desk-data
+      mountPath: /srv/data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /srv/data
