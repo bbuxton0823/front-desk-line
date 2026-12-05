@@ -1,0 +1,37 @@
+# Proves the app installs, passes its tests, and runs as a container the way the host runs it.
+name: Check
+on: [push, workflow_dispatch]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m tests.smoke_test
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the container
+        run: docker build -t front-desk-line .
+      - name: Start it the way Render does and walk through the first visit
+        run: |
+          set -e
+          docker run -d --name app -e PORT=10000 -e RENDER_EXTERNAL_URL=https://example.onrender.com \
+            -p 10000:10000 -v fdl-data:/srv/data front-desk-line
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:10000/healthz && break; sleep 1; done
+          curl -fs http://127.0.0.1:10000/healthz
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/)" = "307"
+          curl -fs http://127.0.0.1:10000/setup | grep -q "Create your password"
+          curl -fs -X POST -H 'Content-Type: application/json' -d '{"password":"correct horse 1"}' \
+            http://127.0.0.1:10000/api/setup/password
+          echo "Restarting to prove the password is kept on the disk"
+          docker restart app
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:10000/healthz && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+            -d '{"password":"another one 22"}' http://127.0.0.1:10000/api/setup/password)" = "403"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/login)" = "200"
+          docker logs app 2>&1 | tail -15
